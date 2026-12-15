@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import MapaConsultorio from '../components/MapaConsultorio.jsx';
 import { formatearDireccion, formatearMoneda } from '../constants/catalogo.js';
-import { getConsultorioById } from '../services/api.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { eliminarConsultorio, getConsultorioById } from '../services/api.js';
 
 export default function ConsultorioDetalle() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { isAdmin } = useAuth();
   const [consultorio, setConsultorio] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [eliminando, setEliminando] = useState(false);
+  const [errorEliminar, setErrorEliminar] = useState(null);
 
   useEffect(() => {
     let cancel = false;
@@ -85,13 +90,49 @@ export default function ConsultorioDetalle() {
     ? datosComerciales.aseguradoras
     : [];
 
+  async function handleEliminar() {
+    if (!isAdmin) return;
+    const confirmado = window.confirm(
+      `¿Seguro que deseas eliminar "${nombre}"? Esta acción no se puede deshacer.`,
+    );
+    if (!confirmado) return;
+
+    try {
+      setEliminando(true);
+      setErrorEliminar(null);
+      await eliminarConsultorio(id);
+      navigate('/consultorios', { replace: true });
+    } catch (err) {
+      setErrorEliminar(err.message || 'No se pudo eliminar el consultorio.');
+    } finally {
+      setEliminando(false);
+    }
+  }
+
   return (
     <article>
-      <div style={{ marginBottom: 14 }}>
+      <div className="page-header" style={{ marginBottom: 14 }}>
         <Link to="/consultorios" className="btn btn-secondary">
           ← Volver al listado
         </Link>
+
+        {isAdmin && (
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={handleEliminar}
+            disabled={eliminando}
+          >
+            {eliminando ? 'Eliminando…' : 'Eliminar consultorio'}
+          </button>
+        )}
       </div>
+
+      {errorEliminar && (
+        <div className="alert-error" role="alert">
+          {errorEliminar}
+        </div>
+      )}
 
       <div className="card">
         <div className="consultorio-card-header">

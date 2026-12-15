@@ -62,3 +62,23 @@ export function eliminarConsultorio(id) {
     method: 'DELETE',
   });
 }
+
+// --- Autenticación ---
+
+export function loginUsuario(credenciales) {
+  return request('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(credenciales),
+  });
+}
+
+export function registrarUsuario(datos) {
+  return request('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(datos),
+  });
+}
+
+export function getPerfil() {
+  return request('/auth/me');
+}

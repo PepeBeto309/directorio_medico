@@ -7,6 +7,7 @@ import {
   METODOS_PAGO,
   MUNICIPIOS,
 } from '../constants/catalogo.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import { crearConsultorio } from '../services/api.js';
 
 const estadoInicial = {
@@ -29,6 +30,7 @@ const estadoInicial = {
 
 export default function ConsultorioNuevo() {
   const navigate = useNavigate();
+  const { isAuthenticated, loading: authLoading } = useAuth();
   const [form, setForm] = useState(estadoInicial);
   const [error, setError] = useState(null);
   const [enviando, setEnviando] = useState(false);
@@ -129,6 +131,35 @@ export default function ConsultorioNuevo() {
     } finally {
       setEnviando(false);
     }
+  }
+
+  if (authLoading) {
+    return (
+      <div className="state-box" role="status">
+        <p>
+          <strong>Verificando sesión…</strong>
+        </p>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <section className="state-box">
+        <h2>Inicia sesión para registrar un consultorio</h2>
+        <p className="muted" style={{ fontSize: '0.92rem' }}>
+          Necesitas una cuenta activa para dar de alta consultorios en Directorio Médico Laguna.
+        </p>
+        <div className="hero-actions" style={{ marginTop: 8 }}>
+          <Link to="/login" state={{ from: '/consultorios/nuevo' }} className="btn btn-primary">
+            Iniciar sesión
+          </Link>
+          <Link to="/registro" className="btn btn-secondary">
+            Crear cuenta
+          </Link>
+        </div>
+      </section>
+    );
   }
 
   return (

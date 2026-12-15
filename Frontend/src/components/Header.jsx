@@ -1,8 +1,17 @@
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const navClass = ({ isActive }) => (isActive ? 'nav-link active' : 'nav-link');
 
 export default function Header() {
+  const { user, isAuthenticated, isAdmin, loading, logout } = useAuth();
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    logout();
+    navigate('/');
+  }
+
   return (
     <header className="site-header">
       <div className="site-header-inner">
@@ -24,6 +33,35 @@ export default function Header() {
             Registrar consultorio
           </NavLink>
         </nav>
+
+        <div className="header-auth">
+          {loading ? (
+            <span className="muted" style={{ fontSize: '0.85rem' }}>
+              Verificando sesión…
+            </span>
+          ) : isAuthenticated ? (
+            <>
+              <span className="user-pill">
+                <strong>{user.nombre}</strong>
+                <span className={`badge ${isAdmin ? 'badge-primary' : 'badge-neutral'}`}>
+                  {isAdmin ? 'Admin' : 'Usuario'}
+                </span>
+              </span>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
+                Cerrar sesión
+              </button>
+            </>
+          ) : (
+            <>
+              <NavLink to="/login" className={navClass}>
+                Iniciar sesión
+              </NavLink>
+              <Link to="/registro" className="btn btn-primary btn-sm">
+                Registro
+              </Link>
+            </>
+          )}
+        </div>
       </div>
     </header>
   );
