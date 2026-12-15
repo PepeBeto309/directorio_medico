@@ -5,12 +5,16 @@ import { User } from '../models/User.js';
 import { Consultorio } from '../models/Consultorio.js';
 import { Cita } from '../models/Cita.js';
 import { Resena } from '../models/Resena.js';
+import { SolicitudMedico } from '../models/SolicitudMedico.js';
 import { recalcularPromedioConsultorio } from '../controllers/resenas.controller.js';
 
 const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || 'admin@laguna.mx';
 const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'AdminLaguna2026!';
+const MEDICO_EMAIL = process.env.SEED_MEDICO_EMAIL || 'medico@laguna.mx';
+const MEDICO_PASSWORD = process.env.SEED_MEDICO_PASSWORD || 'MedicoLaguna2026!';
 const USER_EMAIL = process.env.SEED_USER_EMAIL || 'paciente@laguna.mx';
 const USER_PASSWORD = process.env.SEED_USER_PASSWORD || 'PacienteLaguna2026!';
+const SOLICITANTE_EMAIL = process.env.SEED_SOLICITANTE_EMAIL || 'solicitante@laguna.mx';
 
 const CONSULTORIOS_DATA = [
   {
@@ -182,11 +186,12 @@ async function runSeed() {
   await Promise.all([
     Cita.deleteMany({}),
     Resena.deleteMany({}),
+    SolicitudMedico.deleteMany({}),
     Consultorio.deleteMany({}),
     User.deleteMany({}),
   ]);
 
-  const [admin, paciente] = await User.create([
+  const [admin, medico, paciente, solicitante] = await User.create([
     {
       nombre: 'Administrador Laguna',
       email: ADMIN_EMAIL,
@@ -194,19 +199,49 @@ async function runSeed() {
       rol: 'admin',
     },
     {
+      nombre: 'Dr. Carlos Mendoza',
+      email: MEDICO_EMAIL,
+      password: MEDICO_PASSWORD,
+      rol: 'medico',
+    },
+    {
       nombre: 'Sofía Martínez',
       email: USER_EMAIL,
+      password: USER_PASSWORD,
+      rol: 'usuario',
+    },
+    {
+      nombre: 'Dr. Fernando Ávila',
+      email: SOLICITANTE_EMAIL,
       password: USER_PASSWORD,
       rol: 'usuario',
     },
   ]);
 
   const consultorios = await Consultorio.create(
-    CONSULTORIOS_DATA.map((item) => ({
+    CONSULTORIOS_DATA.map((item, idx) => ({
       ...item,
-      administradoPor: admin._id,
+      administradoPor: idx === 0 ? medico._id : admin._id,
     }))
   );
+
+  await SolicitudMedico.create([
+    {
+      usuario: medico._id,
+      cedulaProfesional: '8492011',
+      especialidad: 'Cardiología',
+      notas: 'Cardiólogo certificado en Torreón, Coahuila.',
+      estatus: 'Aprobada',
+      revisadoPor: admin._id,
+    },
+    {
+      usuario: solicitante._id,
+      cedulaProfesional: '9481023',
+      especialidad: 'Oftalmología',
+      notas: 'Solicitud de prueba lista para aprobar o rechazar desde el panel admin.',
+      estatus: 'Pendiente',
+    },
+  ]);
 
   await Resena.create([
     {
@@ -259,9 +294,13 @@ async function runSeed() {
     },
   ]);
 
-  console.log(`Seed completado: ${consultorios.length} consultorios, 2 usuarios, 4 reseñas y 2 citas.`);
-  console.log(`  Admin demo:   ${ADMIN_EMAIL}`);
-  console.log(`  Usuario demo: ${USER_EMAIL}`);
+  console.log(
+    `Seed completado: ${consultorios.length} consultorios, 4 usuarios (admin/medico/2 usuarios), 2 solicitudes, 4 reseñas y 2 citas.`
+  );
+  console.log(`  Admin demo:       ${ADMIN_EMAIL}`);
+  console.log(`  Médico demo:      ${MEDICO_EMAIL} (con 1 consultorio propio)`);
+  console.log(`  Usuario demo:     ${USER_EMAIL}`);
+  console.log(`  Solicitante demo: ${SOLICITANTE_EMAIL} (solicitud Pendiente)`);
 }
 
 runSeed()
