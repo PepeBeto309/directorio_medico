@@ -1,4 +1,6 @@
 import { Consultorio } from '../models/Consultorio.js';
+import { Resena } from '../models/Resena.js';
+import { Cita } from '../models/Cita.js';
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -62,7 +64,16 @@ export async function obtenerConsultorioPorId(req, res, next) {
       return res.status(404).json({ error: 'Consultorio no encontrado' });
     }
 
-    return res.json({ data: consultorio });
+    const resenas = await Resena.find({ consultorio: consultorio._id })
+      .populate('usuario', 'nombre')
+      .sort({ createdAt: -1 });
+
+    return res.json({
+      data: {
+        ...consultorio.toObject(),
+        resenas,
+      },
+    });
   } catch (err) {
     return next(err);
   }
@@ -118,6 +129,11 @@ export async function eliminarConsultorio(req, res, next) {
     if (!eliminado) {
       return res.status(404).json({ error: 'Consultorio no encontrado' });
     }
+
+    await Promise.all([
+      Resena.deleteMany({ consultorio: eliminado._id }),
+      Cita.deleteMany({ consultorio: eliminado._id }),
+    ]);
 
     return res.json({
       data: {

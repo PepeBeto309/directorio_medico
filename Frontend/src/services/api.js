@@ -102,3 +102,16 @@ export function cambiarEstatusCita(id, estatus) {
     body: JSON.stringify({ estatus }),
   });
 }
+
+// --- Reseñas ---
+
+export function getResenas(consultorioId) {
+  return request(`/consultorios/${encodeURIComponent(consultorioId)}/resenas`);
+}
+
+export function crearResena(consultorioId, payload) {
+  return request(`/consultorios/${encodeURIComponent(consultorioId)}/resenas`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AgendarCitaForm from '../components/AgendarCitaForm.jsx';
 import MapaConsultorio from '../components/MapaConsultorio.jsx';
+import ResenasSeccion from '../components/ResenasSeccion.jsx';
 import { formatearDireccion, formatearMoneda } from '../constants/catalogo.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { eliminarConsultorio, getConsultorioById } from '../services/api.js';
@@ -45,6 +46,12 @@ export default function ConsultorioDetalle() {
       cancel = true;
     };
   }, [id]);
+
+  const handlePromedioActualizado = useCallback((nuevoPromedio) => {
+    setConsultorio((prev) =>
+      prev ? { ...prev, calificacionPromedio: nuevoPromedio } : prev,
+    );
+  }, []);
 
   if (loading) {
     return (
@@ -238,6 +245,12 @@ export default function ConsultorioDetalle() {
       </div>
 
       <AgendarCitaForm consultorioId={consultorio._id || id} consultorioNombre={nombre} />
+
+      <ResenasSeccion
+        consultorioId={consultorio._id || id}
+        resenasIniciales={consultorio.resenas}
+        onPromedioActualizado={handlePromedioActualizado}
+      />
     </article>
   );
 }
