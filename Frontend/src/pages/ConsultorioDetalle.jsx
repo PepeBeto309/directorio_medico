@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import AgendarCitaForm from '../components/AgendarCitaForm.jsx';
 import MapaConsultorio from '../components/MapaConsultorio.jsx';
 import { formatearDireccion, formatearMoneda } from '../constants/catalogo.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -235,6 +236,8 @@ export default function ConsultorioDetalle() {
           </p>
         )}
       </div>
+
+      <AgendarCitaForm consultorioId={consultorio._id || id} consultorioNombre={nombre} />
     </article>
   );
 }

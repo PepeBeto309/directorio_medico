@@ -82,3 +82,23 @@ export function registrarUsuario(datos) {
 export function getPerfil() {
   return request('/auth/me');
 }
+
+// --- Citas ---
+
+export function getMisCitas() {
+  return request('/citas/mis-citas');
+}
+
+export function crearCita(payload) {
+  return request('/citas', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function cambiarEstatusCita(id, estatus) {
+  return request(`/citas/${encodeURIComponent(id)}/estatus`, {
+    method: 'PATCH',
+    body: JSON.stringify({ estatus }),
+  });
+}
