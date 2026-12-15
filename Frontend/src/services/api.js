@@ -43,6 +43,10 @@ export function getConsultorioById(id) {
   return request(`/consultorios/${encodeURIComponent(id)}`);
 }
 
+export function getMiConsultorio() {
+  return request('/consultorios/mi-consultorio');
+}
+
 export function crearConsultorio(payload) {
   return request('/consultorios', {
     method: 'POST',
@@ -113,5 +117,33 @@ export function crearResena(consultorioId, payload) {
   return request(`/consultorios/${encodeURIComponent(consultorioId)}/resenas`, {
     method: 'POST',
     body: JSON.stringify(payload),
+  });
+}
+
+// --- Solicitudes de alta como médico ---
+
+export function crearSolicitudMedico(payload) {
+  return request('/solicitudes-medico', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getMiSolicitudMedico() {
+  return request('/solicitudes-medico/mi-solicitud');
+}
+
+export function getSolicitudesMedico({ estatus } = {}) {
+  const params = new URLSearchParams();
+  if (estatus) params.set('estatus', estatus);
+  const query = params.toString();
+  return request(`/solicitudes-medico${query ? `?${query}` : ''}`);
+}
+
+export function resolverSolicitudMedico(id, payload) {
+  const body = typeof payload === 'string' ? { estatus: payload } : payload;
+  return request(`/solicitudes-medico/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
   });
 }

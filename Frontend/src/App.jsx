@@ -8,6 +8,8 @@ import ConsultorioNuevo from './pages/ConsultorioNuevo.jsx';
 import Login from './pages/Login.jsx';
 import Registro from './pages/Registro.jsx';
 import MisCitas from './pages/MisCitas.jsx';
+import SolicitarMedico from './pages/SolicitarMedico.jsx';
+import AdminSolicitudes from './pages/AdminSolicitudes.jsx';
 import NoEncontrada from './pages/NoEncontrada.jsx';
 
 export default function App() {
@@ -23,6 +25,8 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/registro" element={<Registro />} />
           <Route path="/mis-citas" element={<MisCitas />} />
+          <Route path="/solicitar-medico" element={<SolicitarMedico />} />
+          <Route path="/admin/solicitudes" element={<AdminSolicitudes />} />
           <Route path="*" element={<NoEncontrada />} />
         </Routes>
       </main>
