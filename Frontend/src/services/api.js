@@ -1,0 +1,64 @@
+const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+
+async function request(path, options = {}) {
+  const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
+
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers || {}),
+  };
+
+  const res = await fetch(`${BASE}${path}`, {
+    ...options,
+    headers,
+  });
+
+  const json = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    const err = new Error(json.error || json.message || `Error HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+
+  return json;
+}
+
+export function checkHealth() {
+  return request('/health');
+}
+
+export function getConsultorios({ municipio, especialidad, aceptaSeguro } = {}) {
+  const params = new URLSearchParams();
+  if (municipio) params.set('municipio', municipio);
+  if (especialidad) params.set('especialidad', especialidad);
+  if (aceptaSeguro) params.set('aceptaSeguro', 'true');
+
+  const query = params.toString();
+  return request(`/consultorios${query ? `?${query}` : ''}`);
+}
+
+export function getConsultorioById(id) {
+  return request(`/consultorios/${encodeURIComponent(id)}`);
+}
+
+export function crearConsultorio(payload) {
+  return request('/consultorios', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function actualizarConsultorio(id, payload) {
+  return request(`/consultorios/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function eliminarConsultorio(id) {
+  return request(`/consultorios/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
