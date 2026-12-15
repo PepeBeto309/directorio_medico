@@ -92,15 +92,40 @@ export function AuthProvider({ children }) {
     [guardarSesion, login],
   );
 
+  const refreshUser = useCallback(async () => {
+    const activeToken = token || window.localStorage.getItem(TOKEN_KEY);
+    if (!activeToken) return null;
+
+    try {
+      const json = await getPerfil();
+      const perfil = extraerUsuario(json);
+      if (perfil) {
+        setUser(perfil);
+        return perfil;
+      }
+      return null;
+    } catch (err) {
+      if (err?.status === 401) {
+        logout();
+      }
+      return null;
+    }
+  }, [token, logout]);
+
+  const rol = user?.rol ?? null;
+
   const value = {
     user,
+    rol,
     token,
     loading,
     isAuthenticated: Boolean(user && token),
-    isAdmin: user?.rol === 'admin',
+    isMedico: rol === 'medico',
+    isAdmin: rol === 'admin',
     login,
     register,
     logout,
+    refreshUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

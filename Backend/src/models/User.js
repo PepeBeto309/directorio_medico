@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
-export const ROLES = ['usuario', 'admin'];
+export const ROLES = ['usuario', 'medico', 'admin'];
 
 const userSchema = new mongoose.Schema(
   {
