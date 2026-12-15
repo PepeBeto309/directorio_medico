@@ -1,26 +1,30 @@
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 
-const linkStyle = ({ isActive }) => ({
-  marginRight: 12,
-  textDecoration: 'none',
-  color: isActive ? '#24467b' : '#334155',
-  fontWeight: isActive ? 700 : 400,
-});
+const navClass = ({ isActive }) => (isActive ? 'nav-link active' : 'nav-link');
 
-export default function Header() 
-{
+export default function Header() {
   return (
-    <header style={{ marginBottom: '1.5rem' }}>
-      <h1 style={{ margin: 0 }}>Directorio Laguna</h1>
-      <p>&nbsp;</p>
-      <p style={{ margin: '0.25rem 0 0', color: '#475569' }}>
-        Negocios y servicios de la Comarca Lagunera
-      </p>
-      <nav>
-        <NavLink to="/" style={linkStyle} end>Inicio</NavLink>
-        <NavLink to="/negocios" style={linkStyle}> Negocios</NavLink>
-        <NavLink to="/negocios/nuevo" style={linkStyle}>Alta</NavLink>
-      </nav>
+    <header className="site-header">
+      <div className="site-header-inner">
+        <Link to="/" className="brand-link">
+          <span className="brand-title">Directorio Médico Laguna</span>
+          <span className="brand-subtitle">
+            Consultorios y especialistas de la Comarca Lagunera
+          </span>
+        </Link>
+
+        <nav className="site-nav" aria-label="Navegación principal">
+          <NavLink to="/" className={navClass} end>
+            Inicio
+          </NavLink>
+          <NavLink to="/consultorios" className={navClass} end>
+            Consultorios
+          </NavLink>
+          <NavLink to="/consultorios/nuevo" className={navClass}>
+            Registrar consultorio
+          </NavLink>
+        </nav>
+      </div>
     </header>
   );
 }

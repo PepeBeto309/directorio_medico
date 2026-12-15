@@ -1,43 +1,64 @@
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 async function request(path, options = {}) {
+  const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
+
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers || {}),
+  };
+
   const res = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
     ...options,
+    headers,
   });
 
   const json = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    throw new Error(json.error || `Error HTTP ${res.status}`);
+    const err = new Error(json.error || json.message || `Error HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
   }
+
   return json;
 }
 
-export function getNegocios({ municipio } = {}) {
-  const q = municipio ? `?municipio=${encodeURIComponent(municipio)}` : '';
-  return request(`/negocios${q}`);
+export function checkHealth() {
+  return request('/health');
 }
 
-export function getNegocioById(id) {
-  return request(`/negocios/${id}`);
+export function getConsultorios({ municipio, especialidad, aceptaSeguro } = {}) {
+  const params = new URLSearchParams();
+  if (municipio) params.set('municipio', municipio);
+  if (especialidad) params.set('especialidad', especialidad);
+  if (aceptaSeguro) params.set('aceptaSeguro', 'true');
+
+  const query = params.toString();
+  return request(`/consultorios${query ? `?${query}` : ''}`);
 }
 
-export function crearNegocio(payload) {
-  return request('/negocios', {
+export function getConsultorioById(id) {
+  return request(`/consultorios/${encodeURIComponent(id)}`);
+}
+
+export function crearConsultorio(payload) {
+  return request('/consultorios', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
 }
 
-// Opcional si alcanza el tiempo:
-export function actualizarNegocio(id, payload) {
-  return request(`/negocios/${id}`, {
+export function actualizarConsultorio(id, payload) {
+  return request(`/consultorios/${encodeURIComponent(id)}`, {
     method: 'PUT',
     body: JSON.stringify(payload),
   });
 }
 
-export function eliminarNegocio(id) {
-  return request(`/negocios/${id}`, { method: 'DELETE' });
+export function eliminarConsultorio(id) {
+  return request(`/consultorios/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
 }
