@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import MapaConsultorio from '../components/MapaConsultorio.jsx';
 import {
@@ -8,7 +8,7 @@ import {
   MUNICIPIOS,
 } from '../constants/catalogo.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { crearConsultorio } from '../services/api.js';
+import { crearConsultorio, getMiConsultorio } from '../services/api.js';
 
 const estadoInicial = {
   nombre: '',
@@ -30,10 +30,41 @@ const estadoInicial = {
 
 export default function ConsultorioNuevo() {
   const navigate = useNavigate();
-  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { isAuthenticated, isMedico, isAdmin, loading: authLoading } = useAuth();
   const [form, setForm] = useState(estadoInicial);
   const [error, setError] = useState(null);
   const [enviando, setEnviando] = useState(false);
+  const [miConsultorio, setMiConsultorio] = useState(null);
+  const [consultorioVerificado, setConsultorioVerificado] = useState(false);
+
+  useEffect(() => {
+    if (authLoading || !isAuthenticated || !isMedico) return;
+
+    let cancel = false;
+
+    async function verificarConsultorio() {
+      try {
+        const json = await getMiConsultorio();
+        const data = json?.data ?? null;
+        if (!cancel) {
+          setMiConsultorio(data);
+        }
+      } catch {
+        if (!cancel) {
+          setMiConsultorio(null);
+        }
+      } finally {
+        if (!cancel) {
+          setConsultorioVerificado(true);
+        }
+      }
+    }
+
+    verificarConsultorio();
+    return () => {
+      cancel = true;
+    };
+  }, [authLoading, isAuthenticated, isMedico]);
 
   function onChange(e) {
     const { name, value, type, checked } = e.target;
@@ -156,6 +187,57 @@ export default function ConsultorioNuevo() {
           </Link>
           <Link to="/registro" className="btn btn-secondary">
             Crear cuenta
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  if (!isAdmin && !isMedico) {
+    return (
+      <section className="state-box">
+        <h2>Solo médicos verificados pueden registrar un consultorio</h2>
+        <p className="muted" style={{ fontSize: '0.92rem', maxWidth: 520 }}>
+          Tu cuenta tiene el rol de usuario. Si eres médico y deseas publicar tu consultorio en el
+          directorio, solicita tu alta acreditando tu cédula profesional.
+        </p>
+        <div className="hero-actions" style={{ marginTop: 8 }}>
+          <Link to="/solicitar-medico" className="btn btn-primary">
+            Solicitar alta como médico
+          </Link>
+          <Link to="/consultorios" className="btn btn-secondary">
+            Explorar consultorios
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  if (isMedico && !consultorioVerificado) {
+    return (
+      <div className="state-box" role="status">
+        <p>
+          <strong>Verificando si ya tienes un consultorio registrado…</strong>
+        </p>
+      </div>
+    );
+  }
+
+  if (isMedico && miConsultorio) {
+    const miConsultorioId = miConsultorio._id || miConsultorio.id;
+    return (
+      <section className="state-box">
+        <h2>Ya tienes un consultorio registrado</h2>
+        <p className="muted" style={{ fontSize: '0.92rem', maxWidth: 540 }}>
+          Como médico puedes mantener únicamente una ficha propia en el directorio:{' '}
+          <strong>{miConsultorio.nombre}</strong>. Puedes editarla cuando lo necesites.
+        </p>
+        <div className="hero-actions" style={{ marginTop: 8 }}>
+          <Link to={`/consultorios/${miConsultorioId}/editar`} className="btn btn-primary">
+            Editar mi consultorio
+          </Link>
+          <Link to={`/consultorios/${miConsultorioId}`} className="btn btn-secondary">
+            Ver mi ficha
           </Link>
         </div>
       </section>
