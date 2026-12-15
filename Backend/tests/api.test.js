@@ -154,6 +154,31 @@ describe('API Directorio Médico Laguna — Suite Integral (3 Roles)', () => {
       headers: { Authorization: `Bearer ${medicoToken}` },
     });
     assert.equal((await meMedico.json()).data.rol, 'medico');
+
+    // Flujo de rechazo: el usuario conserva rol 'usuario'
+    const solRechazoRes = await fetch(`${BASE}/solicitudes-medico`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${userToken}`,
+      },
+      body: JSON.stringify({ cedulaProfesional: 'CED-INVALIDA' }),
+    });
+    assert.equal(solRechazoRes.status, 201);
+    const solRechazo = (await solRechazoRes.json()).data;
+
+    const rejectRes = await fetch(`${BASE}/solicitudes-medico/${solRechazo._id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({ estatus: 'Rechazada', motivoRechazo: 'Cédula no verificable' }),
+    });
+    assert.equal(rejectRes.status, 200);
+    const rejected = (await rejectRes.json()).data;
+    assert.equal(rejected.estatus, 'Rechazada');
+    assert.equal(rejected.usuario.rol, 'usuario');
   });
 
   it('Consultorios: usuario 403, médico máx. 1 ficha (409), filtros y PUT dueño/admin', async () => {
