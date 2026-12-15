@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import authRoutes from './routes/auth.routes.js';
 import consultoriosRoutes from './routes/consultorios.routes.js';
 import { notFound } from './middleware/notFound.middleware.js';
 import { errorHandler } from './middleware/errorHandler.middleware.js';
@@ -20,6 +21,7 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
 
+app.use('/api/auth', authRoutes);
 app.use('/api/consultorios', consultoriosRoutes);
 
 app.use(notFound);

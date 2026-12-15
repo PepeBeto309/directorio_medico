@@ -6,13 +6,14 @@ import {
   actualizarConsultorio,
   eliminarConsultorio,
 } from '../controllers/consultorios.controller.js';
+import { verifyToken, requireAdmin } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
 router.get('/', listarConsultorios);
 router.get('/:id', obtenerConsultorioPorId);
-router.post('/', crearConsultorio);
-router.put('/:id', actualizarConsultorio);
-router.delete('/:id', eliminarConsultorio);
+router.post('/', verifyToken, crearConsultorio);
+router.put('/:id', verifyToken, actualizarConsultorio);
+router.delete('/:id', verifyToken, requireAdmin, eliminarConsultorio);
 
 export default router;

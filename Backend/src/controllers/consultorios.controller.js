@@ -84,17 +84,26 @@ export async function crearConsultorio(req, res, next) {
 
 export async function actualizarConsultorio(req, res, next) {
   try {
-    const payload = buildConsultorioPayload(req.body);
-
-    const consultorio = await Consultorio.findByIdAndUpdate(
-      req.params.id,
-      payload,
-      { new: true, runValidators: true }
-    );
+    const consultorio = await Consultorio.findById(req.params.id);
 
     if (!consultorio) {
       return res.status(404).json({ error: 'Consultorio no encontrado' });
     }
+
+    const esAdmin = req.user?.rol === 'admin';
+    const esPropietario =
+      consultorio.administradoPor &&
+      consultorio.administradoPor.toString() === req.user?.id;
+
+    if (!esAdmin && !esPropietario) {
+      return res.status(403).json({
+        error: 'No tienes permiso para editar este consultorio',
+      });
+    }
+
+    const payload = buildConsultorioPayload(req.body);
+    Object.assign(consultorio, payload);
+    await consultorio.save();
 
     return res.json({ data: consultorio });
   } catch (err) {
