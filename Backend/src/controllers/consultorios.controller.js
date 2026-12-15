@@ -56,6 +56,15 @@ export async function listarConsultorios(req, res, next) {
   }
 }
 
+export async function obtenerMiConsultorio(req, res, next) {
+  try {
+    const consultorio = await Consultorio.findOne({ administradoPor: req.user.id });
+    return res.json({ data: consultorio || null });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 export async function obtenerConsultorioPorId(req, res, next) {
   try {
     const consultorio = await Consultorio.findById(req.params.id);
@@ -81,6 +90,15 @@ export async function obtenerConsultorioPorId(req, res, next) {
 
 export async function crearConsultorio(req, res, next) {
   try {
+    if (req.user?.rol === 'medico') {
+      const yaTieneConsultorio = await Consultorio.exists({ administradoPor: req.user.id });
+      if (yaTieneConsultorio) {
+        return res.status(409).json({
+          error: 'Un médico solo puede registrar un consultorio propio',
+        });
+      }
+    }
+
     const payload = buildConsultorioPayload(req.body);
     if (req.user?.id) {
       payload.administradoPor = req.user.id;

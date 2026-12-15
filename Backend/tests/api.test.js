@@ -14,12 +14,13 @@ const TEST_URI = 'mongodb://127.0.0.1:27017/directorio_medico_laguna_test';
 let server;
 let BASE;
 let userToken;
-let otherUserToken;
+let medicoToken;
 let adminToken;
 let consultorioId;
+let adminConsultorioId;
 let citaId;
 
-describe('API Directorio Médico Laguna — Suite Integral', () => {
+describe('API Directorio Médico Laguna — Suite Integral (3 Roles)', () => {
   before(async () => {
     await connectDB(TEST_URI);
     await mongoose.connection.dropDatabase();
@@ -86,17 +87,17 @@ describe('API Directorio Médico Laguna — Suite Integral', () => {
     assert.equal(meRes.status, 200);
     assert.equal((await meRes.json()).data.email, 'ana@laguna.mx');
 
-    // Segundo usuario y admin para pruebas RBAC
+    // Segundo usuario (que solicitará ser médico) y admin
     const reg2 = await fetch(`${BASE}/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        nombre: 'Luis Otro',
+        nombre: 'Dr. Luis Medico',
         email: 'luis@laguna.mx',
         password: 'password123',
       }),
     });
-    otherUserToken = (await reg2.json()).data.token;
+    medicoToken = (await reg2.json()).data.token;
 
     await User.create({
       nombre: 'Admin Test',
@@ -113,7 +114,49 @@ describe('API Directorio Médico Laguna — Suite Integral', () => {
     adminToken = (await adminLogin.json()).data.token;
   });
 
-  it('Consultorios: POST protegido, filtros por query string, PUT propietario/RBAC', async () => {
+  it('Solicitudes de médico: envío, duplicado 409, aprobación admin y activación inmediata de rol', async () => {
+    const solRes = await fetch(`${BASE}/solicitudes-medico`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${medicoToken}`,
+      },
+      body: JSON.stringify({
+        cedulaProfesional: 'CED-887766',
+        especialidad: 'Cardiología',
+      }),
+    });
+    assert.equal(solRes.status, 201);
+    const solicitud = (await solRes.json()).data;
+
+    const dupSol = await fetch(`${BASE}/solicitudes-medico`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${medicoToken}`,
+      },
+      body: JSON.stringify({ cedulaProfesional: 'CED-000000' }),
+    });
+    assert.equal(dupSol.status, 409);
+
+    const approveRes = await fetch(`${BASE}/solicitudes-medico/${solicitud._id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({ estatus: 'Aprobada' }),
+    });
+    assert.equal(approveRes.status, 200);
+    assert.equal((await approveRes.json()).data.usuario.rol, 'medico');
+
+    const meMedico = await fetch(`${BASE}/auth/me`, {
+      headers: { Authorization: `Bearer ${medicoToken}` },
+    });
+    assert.equal((await meMedico.json()).data.rol, 'medico');
+  });
+
+  it('Consultorios: usuario 403, médico máx. 1 ficha (409), filtros y PUT dueño/admin', async () => {
     const payload = {
       nombre: 'Dr. Carlos Mendoza',
       especialidad: 'Cardiología',
@@ -141,7 +184,7 @@ describe('API Directorio Médico Laguna — Suite Integral', () => {
     });
     assert.equal(unauthPost.status, 401);
 
-    const postRes = await fetch(`${BASE}/consultorios`, {
+    const userPost = await fetch(`${BASE}/consultorios`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -149,39 +192,80 @@ describe('API Directorio Médico Laguna — Suite Integral', () => {
       },
       body: JSON.stringify(payload),
     });
-    assert.equal(postRes.status, 201);
-    const created = (await postRes.json()).data;
-    consultorioId = created._id;
+    assert.equal(userPost.status, 403);
+
+    const medicoPost1 = await fetch(`${BASE}/consultorios`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${medicoToken}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    assert.equal(medicoPost1.status, 201);
+    consultorioId = (await medicoPost1.json()).data._id;
+
+    // 2do consultorio como médico -> 409
+    const medicoPost2 = await fetch(`${BASE}/consultorios`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${medicoToken}`,
+      },
+      body: JSON.stringify({ ...payload, nombre: 'Segundo Consultorio' }),
+    });
+    assert.equal(medicoPost2.status, 409);
+
+    // Admin crea otro consultorio
+    const adminPost = await fetch(`${BASE}/consultorios`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({ ...payload, nombre: 'Clínica Admin' }),
+    });
+    assert.equal(adminPost.status, 201);
+    adminConsultorioId = (await adminPost.json()).data._id;
+
+    // GET /mi-consultorio
+    const miCons = await fetch(`${BASE}/consultorios/mi-consultorio`, {
+      headers: { Authorization: `Bearer ${medicoToken}` },
+    });
+    assert.equal(miCons.status, 200);
+    assert.equal((await miCons.json()).data._id, consultorioId);
 
     const filterRes = await fetch(
       `${BASE}/consultorios?municipio=${encodeURIComponent('Torreón')}&especialidad=${encodeURIComponent('Cardiología')}&aceptaSeguro=true`
     );
     assert.equal(filterRes.status, 200);
-    assert.equal((await filterRes.json()).data.length, 1);
+    assert.equal((await filterRes.json()).data.length, 2);
 
-    const putForbidden = await fetch(`${BASE}/consultorios/${consultorioId}`, {
+    // PUT: usuario 403, medico en ajeno 403, medico en propio 200
+    const putUser = await fetch(`${BASE}/consultorios/${consultorioId}`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${otherUserToken}`,
-      },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${userToken}` },
       body: JSON.stringify({ telefono: '8710000000' }),
     });
-    assert.equal(putForbidden.status, 403);
+    assert.equal(putUser.status, 403);
 
-    const putOwner = await fetch(`${BASE}/consultorios/${consultorioId}`, {
+    const putMedicoOther = await fetch(`${BASE}/consultorios/${adminConsultorioId}`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${userToken}`,
-      },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${medicoToken}` },
+      body: JSON.stringify({ telefono: '8710000000' }),
+    });
+    assert.equal(putMedicoOther.status, 403);
+
+    const putMedicoOwn = await fetch(`${BASE}/consultorios/${consultorioId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${medicoToken}` },
       body: JSON.stringify({ telefono: '8719991111' }),
     });
-    assert.equal(putOwner.status, 200);
-    assert.equal((await putOwner.json()).data.telefono, '8719991111');
+    assert.equal(putMedicoOwn.status, 200);
+    assert.equal((await putMedicoOwn.json()).data.telefono, '8719991111');
   });
 
-  it('Citas: crear Pendiente, listar por rol, confirmar solo admin y cancelar propietario', async () => {
+  it('Citas: crear Pendiente, confirmar solo admin y cancelar propietario', async () => {
     const createCita = await fetch(`${BASE}/citas`, {
       method: 'POST',
       headers: {
@@ -249,7 +333,7 @@ describe('API Directorio Médico Laguna — Suite Integral', () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${otherUserToken}`,
+        Authorization: `Bearer ${medicoToken}`,
       },
       body: JSON.stringify({ calificacion: 4, comentario: 'Muy buena atención' }),
     });
@@ -263,12 +347,18 @@ describe('API Directorio Médico Laguna — Suite Integral', () => {
     assert.equal(detail.resenas.length, 2);
   });
 
-  it('RBAC DELETE /api/consultorios/:id: 403 para usuario, 200 para admin, y 404 en rutas inválidas', async () => {
+  it('RBAC DELETE /api/consultorios/:id: 403 para usuario y médico, 200 solo admin', async () => {
     const delUser = await fetch(`${BASE}/consultorios/${consultorioId}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${userToken}` },
     });
     assert.equal(delUser.status, 403);
+
+    const delMedico = await fetch(`${BASE}/consultorios/${consultorioId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${medicoToken}` },
+    });
+    assert.equal(delMedico.status, 403);
 
     const delAdmin = await fetch(`${BASE}/consultorios/${consultorioId}`, {
       method: 'DELETE',

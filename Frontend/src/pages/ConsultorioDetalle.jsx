@@ -10,7 +10,7 @@ import { eliminarConsultorio, getConsultorioById } from '../services/api.js';
 export default function ConsultorioDetalle() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { isAdmin } = useAuth();
+  const { user, isAdmin, isMedico } = useAuth();
   const [consultorio, setConsultorio] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -98,6 +98,14 @@ export default function ConsultorioDetalle() {
     ? datosComerciales.aseguradoras
     : [];
 
+  const consultorioId = consultorio._id || id;
+  const userId = user?._id || user?.id;
+  const owner = consultorio.administradoPor;
+  const ownerId =
+    owner && typeof owner === 'object' ? owner._id || owner.id || null : owner || null;
+  const esPropietario = Boolean(userId && ownerId && String(ownerId) === String(userId));
+  const puedeEditar = isAdmin || (isMedico && esPropietario);
+
   async function handleEliminar() {
     if (!isAdmin) return;
     const confirmado = window.confirm(
@@ -124,15 +132,25 @@ export default function ConsultorioDetalle() {
           ← Volver al listado
         </Link>
 
-        {isAdmin && (
-          <button
-            type="button"
-            className="btn btn-danger"
-            onClick={handleEliminar}
-            disabled={eliminando}
-          >
-            {eliminando ? 'Eliminando…' : 'Eliminar consultorio'}
-          </button>
+        {(puedeEditar || isAdmin) && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            {puedeEditar && (
+              <Link to={`/consultorios/${consultorioId}/editar`} className="btn btn-primary">
+                Editar consultorio
+              </Link>
+            )}
+
+            {isAdmin && (
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={handleEliminar}
+                disabled={eliminando}
+              >
+                {eliminando ? 'Eliminando…' : 'Eliminar consultorio'}
+              </button>
+            )}
+          </div>
         )}
       </div>
 

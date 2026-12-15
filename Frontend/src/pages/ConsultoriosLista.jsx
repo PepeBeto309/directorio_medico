@@ -2,18 +2,45 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ConsultorioCard from '../components/ConsultorioCard.jsx';
 import { ESPECIALIDADES, MUNICIPIOS } from '../constants/catalogo.js';
-import { getConsultorios } from '../services/api.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { getConsultorios, getMiConsultorio } from '../services/api.js';
 
 export default function ConsultoriosLista() {
+  const { isAuthenticated, isMedico, isAdmin } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [municipio, setMunicipio] = useState(searchParams.get('municipio') || '');
   const [especialidad, setEspecialidad] = useState(searchParams.get('especialidad') || '');
   const [aceptaSeguro, setAceptaSeguro] = useState(searchParams.get('aceptaSeguro') === 'true');
 
   const [consultorios, setConsultorios] = useState([]);
+  const [miConsultorio, setMiConsultorio] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    if (!isAuthenticated || !isMedico) return;
+
+    let cancel = false;
+
+    async function cargarMiConsultorio() {
+      try {
+        const json = await getMiConsultorio();
+        if (!cancel) {
+          setMiConsultorio(json?.data ?? null);
+        }
+      } catch {
+        if (!cancel) {
+          setMiConsultorio(null);
+        }
+      }
+    }
+
+    cargarMiConsultorio();
+    return () => {
+      cancel = true;
+    };
+  }, [isAuthenticated, isMedico]);
 
   useEffect(() => {
     const nextParams = new URLSearchParams();
@@ -58,6 +85,9 @@ export default function ConsultoriosLista() {
   }, [municipio, especialidad, aceptaSeguro, reloadKey]);
 
   const hayFiltros = Boolean(municipio || especialidad || aceptaSeguro);
+  const miConsultorioActivo = isMedico ? miConsultorio : null;
+  const miConsultorioId = miConsultorioActivo?._id || miConsultorioActivo?.id;
+  const puedeCrear = isAdmin || (isMedico && !miConsultorioActivo);
 
   function limpiarFiltros() {
     setMunicipio('');
@@ -74,9 +104,26 @@ export default function ConsultoriosLista() {
             Filtra por especialidad, municipio o cobertura de seguro médico.
           </p>
         </div>
-        <Link to="/consultorios/nuevo" className="btn btn-primary">
-          + Registrar consultorio
-        </Link>
+        {isAdmin && (
+          <Link to="/consultorios/nuevo" className="btn btn-primary">
+            + Registrar consultorio
+          </Link>
+        )}
+        {isMedico && miConsultorioId && (
+          <Link to={`/consultorios/${miConsultorioId}/editar`} className="btn btn-primary">
+            Editar mi consultorio
+          </Link>
+        )}
+        {isMedico && !miConsultorioId && (
+          <Link to="/consultorios/nuevo" className="btn btn-primary">
+            + Registrar mi consultorio
+          </Link>
+        )}
+        {isAuthenticated && !isAdmin && !isMedico && (
+          <Link to="/solicitar-medico" className="btn btn-secondary">
+            ¿Eres médico? Solicitar alta
+          </Link>
+        )}
       </div>
 
       <div className="card" style={{ marginBottom: 20 }}>
@@ -182,9 +229,11 @@ export default function ConsultoriosLista() {
                 Ver todos
               </button>
             )}
-            <Link to="/consultorios/nuevo" className="btn btn-primary">
-              Registrar el primero
-            </Link>
+            {puedeCrear && (
+              <Link to="/consultorios/nuevo" className="btn btn-primary">
+                Registrar el primero
+              </Link>
+            )}
           </div>
         </div>
       )}
