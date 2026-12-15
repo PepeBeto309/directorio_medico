@@ -32,6 +32,11 @@ export default function Header() {
           <NavLink to="/consultorios/nuevo" className={navClass}>
             Registrar consultorio
           </NavLink>
+          {isAuthenticated && (
+            <NavLink to="/mis-citas" className={navClass}>
+              Mis citas
+            </NavLink>
+          )}
         </nav>
 
         <div className="header-auth">

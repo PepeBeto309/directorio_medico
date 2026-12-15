@@ -298,6 +298,16 @@ a {
   color: var(--text);
 }
 
+.badge-warning {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.badge-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
 .price-tag {
   font-weight: 700;
   color: var(--text-strong);
@@ -500,6 +510,24 @@ a {
   padding: 12px 14px;
   font-size: 0.92rem;
   margin-bottom: 16px;
+}
+
+.alert-success {
+  background: var(--success-soft);
+  color: var(--success-soft-text);
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 0.92rem;
+  margin-bottom: 16px;
+}
+
+.cita-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 
 /* Leaflet map container */
